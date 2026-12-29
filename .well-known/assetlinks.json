@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.johny_dirty.twa",
+        "sha256_cert_fingerprints": ["24:C6:31:76:B5:09:F9:28:9A:15:AF:A7:8F:4E:32:59:91:26:BA:67:75:C5:5B:D4:CD:E5:67:67:84:07:45:99"]
+      }
+    }]
