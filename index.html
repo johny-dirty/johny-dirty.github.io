@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KANAKKU PILLAI</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#1d4e89">
+<meta name="claude:search" content="A Tamil and English expense tracker. Add income and expenses with a category and note, then see totals, a pie chart and a calendar. Looks like a ruled account notebook.">
+<style>
+:root{--bg:#eef3f8;--card:#fff;--ink:#14263f;--soft:#5b6b82;--line:#cbd8e8;--in:#14794a;--out:#b8323a;--btn:#1d4e89;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101a29;--card:#18263a;--ink:#e8eef7;--soft:#9fb0c8;--line:#2e415c;--in:#5fd39a;--out:#ff8a8f;--btn:#3a76ba;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101a29;--card:#18263a;--ink:#e8eef7;--soft:#9fb0c8;--line:#2e415c;--in:#5fd39a;--out:#ff8a8f;--btn:#3a76ba;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Mukta Malar",system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:14px}
+header,.row,nav,li{display:flex;gap:8px;align-items:center;justify-content:space-between}
+h1{font-size:1.4rem;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:0}
+input,select,textarea{width:100%}
+button{cursor:pointer}
+.big{flex:1;color:#fff;border:0;padding:14px;font-weight:700}
+.sheet{background:var(--card);border-left:3px solid var(--out);padding:10px 14px;margin:12px 0}
+.sum{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0}
+.in{color:var(--in)}.out{color:var(--out)}
+nav button{flex:1}nav .on{background:var(--btn);color:#fff}
+ul{list-style:none;padding:0;margin:0}li{border-bottom:1px solid var(--line);padding:8px 0}
+li span:first-child{flex:1}small{color:var(--soft);display:block}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.cal button{padding:4px 0;min-height:48px;font-size:14px;line-height:1.2;overflow:hidden}
+.cal button small{font-size:10px}.cal .on{border:2px solid var(--btn)}
+#pie{width:190px;height:190px;border-radius:50%;margin:8px auto}
+i{display:inline-block;width:12px;height:12px;margin-right:6px}
+#form{display:grid;gap:8px}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><h1 id="title"></h1><button id="lang"></button></header>
+<div class="row"><button id="prev">‹</button><b id="month"></b><button id="next">›</button></div>
+<div class="sheet" id="totals"></div>
+<div class="row"><button class="big" id="addIn" style="background:#14794a"></button><button class="big" id="addOut" style="background:#b8323a"></button></div>
+<div class="sheet" id="form" hidden>
+<b id="formTitle"></b>
+<input id="amt" type="number" inputmode="decimal" min="0" step="any">
+<select id="cat"></select>
+<input id="own" hidden>
+<input id="note">
+<input id="date" type="date">
+<label><small id="attachL"></small><input id="file" type="file"></label>
+<div class="row"><button id="cancel"></button><button class="big" id="save" style="background:var(--btn)"></button></div>
+<small id="err" class="out"></small>
+</div>
+<nav style="margin-top:12px"><button data-t="list"></button><button data-t="chart"></button><button data-t="cal"></button><button data-t="backup"></button></nav>
+<small id="msg" class="out" role="status"></small>
+<div class="sheet" id="view"></div>
+</main>
+<script>
+const T={ta:{title:'KANAKKU PILLAI',attach:'பில் / ஆவணம் (படம், PDF, ஃபைல்)',own:'பிரிவின் பெயரை எழுதுங்கள்',big:'ஃபைல் 5 MB-க்குள் இருக்க வேண்டும்',nofile:'ஃபைலைச் சேமிக்க / திறக்க முடியவில்லை',close:'மூடு',other:'English',in:'+ வரவு',out:'− செலவு',inc:'வரவு',exp:'செலவு',bal:'மீதி',amt:'தொகை ₹',note:'குறிப்பு (எ.கா. டீ, எங்கே)',save:'சேமி',cancel:'ரத்து',list:'பட்டியல்',chart:'வட்டம்',cal:'நாட்காட்டி',backup:'பேக்கப்',none:'பதிவு இல்லை. மேலே உள்ள பட்டனை அழுத்தி சேருங்கள்.',bad:'தொகையை எழுதுங்கள்',del:'அழி',sure:'உறுதியா?',help:'கீழே உள்ளதை copy செய்து WhatsApp-ல் உங்களுக்கே அனுப்பி வையுங்கள். திரும்பப் பெற, அதை இங்கே paste செய்து “மீட்டெடு” அழுத்துங்கள்.',copy:'Copy',restore:'மீட்டெடு',ok:'முடிந்தது',wrong:'பேக்கப் சரியாக இல்லை',nosave:'இந்த browser-ல் சேமிக்க முடியவில்லை',
+ic:['சம்பளம்','தொழில்','✎ நானே எழுத'],ec:['சாப்பாடு','மளிகை','பயணம்','பில்','மருத்துவம்','படிப்பு','✎ நானே எழுத']},
+en:{title:'KANAKKU PILLAI',attach:'Bill / document (image, PDF, file)',own:'Type the category name',big:'File must be under 5 MB',nofile:'Could not save or open the file',close:'Close',other:'தமிழ்',in:'+ Income',out:'− Expense',inc:'Income',exp:'Expense',bal:'Balance',amt:'Amount ₹',note:'Note (e.g. tea, where)',save:'Save',cancel:'Cancel',list:'List',chart:'Chart',cal:'Calendar',backup:'Backup',none:'No entries. Tap a button above to add one.',bad:'Enter an amount',del:'Delete',sure:'Sure?',help:'Copy the text below and send it to yourself on WhatsApp. To get it back, paste it here and tap Restore.',copy:'Copy',restore:'Restore',ok:'Done',wrong:'That backup is not valid',nosave:'This browser could not save',
+ic:['Salary','Business','✎ Type my own'],ec:['Food','Groceries','Travel','Bills','Medical','Education','✎ Type my own']}};
+const $=id=>document.getElementById(id),COL=['#1d6fb8','#d9822b','#2a9d6f','#b8323a','#7a55b0','#c9a227','#6b7c93'];
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const rs=n=>'₹'+n.toLocaleString('en-IN');
+let lang='ta',data=[],tab='list',type='out',editing=null,day=null,cur=new Date();cur.setDate(1);
+const valid=a=>Array.isArray(a)&&a.every(e=>e&&(e.t==='in'||e.t==='out')&&e.a>0&&Number.isInteger(e.c)&&T.en[e.t==='in'?'ic':'ec'][e.c]&&/^\d{4}-\d\d-\d\d$/.test(e.d)&&typeof e.n==='string');
+const cname=e=>typeof e.x==='string'&&e.x||T[lang][e.t==='in'?'ic':'ec'][e.c];
+const idb=(mode,fn)=>new Promise((ok,no)=>{const q=indexedDB.open('kanakku',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onerror=()=>no(q.error);q.onsuccess=()=>{const db=q.result,tx=db.transaction('f',mode),r=fn(tx.objectStore('f'));tx.oncomplete=()=>{db.close();ok(r.result)};tx.onabort=()=>{db.close();no(tx.error)}}});
+const dl=window.claude&&window.claude.use?window.claude.use('downloads'):Promise.resolve(null);
+const fail=()=>$('msg').textContent=T[lang].nofile;
+async function save(f,blob){const d=await dl;if(d)return d.save({filename:f.name,data:blob});const a=el('a');a.href=URL.createObjectURL(blob);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+async function show(f){$('msg').textContent='';try{const blob=await idb('readonly',s=>s.get(f.id));if(!blob)throw 0;
+if(!/^image\//.test(f.type))return await save(f,blob);
+const rd=new FileReader();rd.onload=()=>{const o=el('div');o.style.cssText='position:fixed;inset:0;background:#000e;overflow:auto;padding:48px 8px;z-index:9';const im=el('img');im.src=rd.result;im.style.cssText='max-width:100%;display:block;margin:8px auto';const x=el('button',T[lang].close);x.onclick=()=>o.remove();o.append(x,im);document.body.append(o)};rd.readAsDataURL(blob)}catch(e){fail()}}
+try{lang=localStorage.getItem('lang')==='en'?'en':'ta';const s=JSON.parse(localStorage.getItem('kanakku')||'[]');if(valid(s))data=s}catch(e){}
+function store(){try{localStorage.setItem('kanakku',JSON.stringify(data));localStorage.setItem('lang',lang)}catch(e){$('totals').append(T[lang].nosave)}}
+function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+const sum=(a,t)=>Math.round(a.filter(e=>e.t===t).reduce((s,e)=>s+e.a,0)*100)/100;
+function render(){
+const L=T[lang],m=iso(cur).slice(0,7),list=data.filter(e=>e.d.startsWith(m)).sort((a,b)=>b.d.localeCompare(a.d));
+document.documentElement.lang=lang;
+$('title').textContent=L.title;$('lang').textContent=L.other;$('addIn').textContent=L.in;$('addOut').textContent=L.out;$('save').textContent=L.save;$('cancel').textContent=L.cancel;$('note').placeholder=L.note;$('amt').placeholder=L.amt;
+$('month').textContent=cur.toLocaleDateString(lang+'-IN',{month:'long',year:'numeric'});
+const i=sum(list,'in'),o=sum(list,'out');
+$('totals').replaceChildren(...[[L.inc,i,'in'],[L.exp,o,'out'],[L.bal,Math.round((i-o)*100)/100,'']].map(r=>{const d=el('div',null,'sum '+r[2]);d.append(el('span',r[0]),el('b',rs(r[1])));return d}));
+document.querySelectorAll('nav button').forEach(b=>{b.textContent=L[b.dataset.t];b.className=b.dataset.t===tab?'on':''});
+const v=$('view');v.replaceChildren();
+const rows=a=>{if(!a.length)return v.append(el('small',L.none));const u=el('ul');a.forEach(e=>{const li=el('li'),s=el('span',cname(e));s.append(el('small',e.d.slice(8)+'/'+e.d.slice(5,7)+(e.n?' – '+e.n:'')));s.onclick=()=>open(e.t,e);const x=el('button',L.del);x.onclick=()=>{if(x.textContent!==L.sure){x.textContent=L.sure;return}data.splice(data.indexOf(e),1);if(e.f)idb('readwrite',q=>q.delete(e.f.id)).catch(()=>{});render();store()};li.append(s,el('b',rs(e.a),e.t));if(e.f){const p=el('button','📎');p.onclick=()=>show(e.f);li.append(p)}li.append(x);u.append(li)});v.append(u)};
+if(tab==='list')rows(list);
+if(tab==='chart')for(const [ty,tot,head] of [['in',i,L.inc],['out',o,L.exp]]){v.append(el('b',head+' – '+rs(tot),ty));if(!tot)v.append(el('small',L.none));else{const p=el('div');p.id='pie';let at=0;const g=[],u=el('ul');[...new Set(list.filter(e=>e.t===ty).map(cname))].forEach((n,c)=>{const t=sum(list.filter(e=>cname(e)===n),ty);const pc=t/tot*100;g.push(`${COL[c%COL.length]} ${at}% ${at+=pc}%`);const li=el('li'),s=el('span'),k=el('i');k.style.background=COL[c%COL.length];s.append(k,n+' '+Math.round(pc)+'%');li.append(s,el('b',rs(t)));u.append(li)});p.style.background=`conic-gradient(${g})`;v.append(p,u)}}
+if(tab==='cal'){const g=el('div',null,'cal'),y=cur.getFullYear(),mo=cur.getMonth();for(let d=0;d<7;d++)g.append(el('small',new Date(2023,0,1+d).toLocaleDateString(lang+'-IN',{weekday:'narrow'})));for(let n=0;n<cur.getDay();n++)g.append(el('span'));for(let n=1;n<=new Date(y,mo+1,0).getDate();n++){const k=m+'-'+String(n).padStart(2,'0'),t=sum(list.filter(e=>e.d===k),'out'),b=el('button',n,k===day?'on':'');if(t)b.append(el('small',t,'out'));b.onclick=()=>{day=k;render()};g.append(b)}v.append(g);if(day&&day.startsWith(m))rows(list.filter(e=>e.d===day))}
+if(tab==='backup'){const a=el('textarea');a.rows=5;a.value=JSON.stringify(data);const c=el('button',L.copy),r=el('button',L.restore),msg=el('small');
+c.onclick=()=>{a.select();navigator.clipboard?.writeText(a.value).then(()=>msg.textContent=L.ok,()=>{})};
+r.onclick=()=>{try{const n=JSON.parse(a.value);if(!valid(n))throw 0;const have=new Set(data.map(e=>JSON.stringify(e)));data.push(...n.filter(e=>!have.has(JSON.stringify(e))));store();msg.textContent=L.ok;tab='list';render()}catch(e){msg.textContent=L.wrong}};
+const row=el('div',null,'row');row.append(c,r);v.append(el('small',L.help),a,row,msg)}
+}
+function open(t,e){type=t;editing=e||null;const L=T[lang];$('form').hidden=false;$('formTitle').textContent=t==='in'?L.inc:L.exp;$('cat').replaceChildren(...L[t==='in'?'ic':'ec'].map((n,i)=>new Option(n,i)));$('cat').value=e?e.c:0;$('own').value=e&&e.x||'';$('own').placeholder=L.own;ownBox();$('file').value='';$('attachL').textContent=L.attach+(e&&e.f?' – '+e.f.name:'');$('amt').value=e?e.a:'';$('note').value=e?e.n:'';$('date').value=e?e.d:day||iso(new Date());$('err').textContent='';$('amt').focus()}
+function ownBox(){$('own').hidden=+$('cat').value!==$('cat').options.length-1}
+$('cat').onchange=ownBox;
+$('addIn').onclick=()=>open('in');$('addOut').onclick=()=>open('out');
+$('cancel').onclick=()=>$('form').hidden=true;
+$('save').onclick=async()=>{const a=Number($('amt').value);if(!(a>0)){$('err').textContent=T[lang].bad;return}const n={t:type,a,c:+$('cat').value,n:$('note').value.trim(),d:$('date').value||iso(new Date())};
+if(!$('own').hidden&&$('own').value.trim())n.x=$('own').value.trim();
+if(editing&&editing.f)n.f=editing.f;
+const file=$('file').files[0];if(file){if(file.size>5e6){$('err').textContent=T[lang].big;return}$('save').disabled=true;try{const id=Date.now()+'-'+Math.random().toString(36).slice(2);await idb('readwrite',s=>s.put(file,id));if(n.f)idb('readwrite',s=>s.delete(n.f.id)).catch(()=>{});n.f={id,name:file.name,type:file.type}}catch(e){$('err').textContent=T[lang].nofile;return}finally{$('save').disabled=false}}
+if(editing)data[data.indexOf(editing)]=n;else data.push(n);cur=new Date(n.d.slice(0,4),n.d.slice(5,7)-1,1);$('form').hidden=true;render();store()};
+$('lang').onclick=()=>{lang=lang==='ta'?'en':'ta';$('form').hidden=true;render();store()};
+$('prev').onclick=()=>{cur.setMonth(cur.getMonth()-1);day=null;render()};$('next').onclick=()=>{cur.setMonth(cur.getMonth()+1);day=null;render()};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
