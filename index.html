@@ -54,8 +54,8 @@ nav{display:grid;grid-template-columns:repeat(3,1fr)}
 .tiles{display:flex;gap:8px;margin:8px 0 12px}.tiles div{flex:1;background:var(--line);border-radius:12px;padding:8px}.tiles b{display:block}
 .meter{height:7px;background:var(--line);border-radius:4px;overflow:hidden}.meter u{display:block;height:100%;background:var(--btn)}
 nav{grid-template-columns:repeat(4,1fr)}nav button{font-size:12px;overflow:hidden}
-li{flex-wrap:wrap;justify-content:flex-end;border:1px solid var(--line);border-left:4px solid var(--btn);border-radius:12px;padding:10px 12px;margin-bottom:8px}
-li>span:first-child{flex:1 0 100%}li>b{margin-right:auto;font-size:1.25rem}li button{font-size:14px;padding:4px 12px}
+ul:not(.flat)>li{flex-wrap:wrap;justify-content:flex-end;border:1px solid var(--line);border-left:4px solid var(--btn);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+ul:not(.flat)>li>span:first-child{flex:1 0 100%}ul:not(.flat)>li>b{margin-right:auto;font-size:1.25rem}ul:not(.flat)>li button{font-size:14px;padding:4px 12px}
 .tiles{flex-direction:column}.tiles div{display:flex;justify-content:space-between;align-items:center;padding:10px 12px}
 .card{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
 .row label{flex:1;min-width:0}.row label input{padding:8px 4px}
@@ -139,10 +139,8 @@ const i=sum(list,'in'),o=sum(list,'out');
 $('totals').replaceChildren(...[[L.inc,i,'in'],[L.exp,o,'out'],[L.bal,Math.round((i-o)*100)/100,'']].map(r=>{const d=el('div',null,'sum '+r[2]);d.append(el('span',r[0]),el('b',rs(r[1])));return d}));
 document.querySelectorAll('nav button').forEach(b=>{b.textContent=L[b.dataset.t];b.className=b.dataset.t===tab?'on':''});
 const v=$('view');v.replaceChildren();
-const rows=a=>{if(!a.length)return v.append(el('small',L.none));const u=el('ul');a.forEach(e=>{const li=el('li'),s=el('span',cname(e));s.append(el('small',e.d.slice(8)+'/'+e.d.slice(5,7)+(e.n?' – '+e.n:'')));s.onclick=()=>open(e.t,e);const x=el('button',L.del);x.onclick=()=>{if(x.textContent!==L.sure){x.textContent=L.sure;return}data.splice(data.indexOf(e),1);if(e.f)idb('readwrite',q=>q.delete(e.f.id)).catch(()=>{});render();store()};li.append(s,el('b',rs(e.a),e.t));if(e.f){const p=el('button','📎');p.onclick=()=>show(e.f);li.append(p)}li.append(x);u.append(li)});v.append(u)};
-if(tab==='list'){const out=list.filter(e=>e.t==='out'),now=new Date(),dim=new Date(cur.getFullYear(),cur.getMonth()+1,0).getDate(),used=m===iso(now).slice(0,7)?now.getDate():dim;
-const hero=el('div',null,'hero'),tiles=el('div',null,'tiles');hero.append(el('span',L.exp,'h'),el('strong',rs(o)),el('small',list.length+' '+L.cnt));
-[[L.today,sum(out.filter(e=>e.d===iso(now)),'out')],[L.avg,r2(o/used)]].forEach(([n,val])=>{const d=el('div');d.append(el('small',n),el('b',rs(val)));tiles.append(d)});v.append(hero,tiles);rows(list)}
+const rows=a=>{if(!a.length)return v.append(el('small',L.none));const u=el('ul',null,tab==='list'?'flat':'');a.forEach(e=>{const li=el('li'),s=el('span',cname(e));s.append(el('small',e.d.slice(8)+'/'+e.d.slice(5,7)+(e.n?' – '+e.n:'')));s.onclick=()=>open(e.t,e);const x=el('button',L.del);x.onclick=()=>{if(x.textContent!==L.sure){x.textContent=L.sure;return}data.splice(data.indexOf(e),1);if(e.f)idb('readwrite',q=>q.delete(e.f.id)).catch(()=>{});render();store()};li.append(s,el('b',rs(e.a),e.t));if(e.f){const p=el('button','📎');p.onclick=()=>show(e.f);li.append(p)}li.append(x);u.append(li)});v.append(u)};
+if(tab==='list')rows(list);
 if(tab==='budget'){const bk=acct+'|'+m,plan=budgets[bk]||{},keys=Object.keys(plan),now=new Date(),dim=new Date(cur.getFullYear(),cur.getMonth()+1,0).getDate(),thisM=m===iso(now).slice(0,7),days=thisM?dim-now.getDate()+1:dim;
 const spent=(k,d)=>sum(list.filter(e=>key(e)===k&&(!d||e.d===d)),'out'),total=r2(keys.reduce((s,k)=>s+plan[k],0));
 const line=(a,b,cls)=>{const d=el('div',null,'sum '+(cls||''));d.append(el('span',a),el('b',b));return d};
