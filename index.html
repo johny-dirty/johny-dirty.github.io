@@ -140,7 +140,9 @@ $('totals').replaceChildren(...[[L.inc,i,'in'],[L.exp,o,'out'],[L.bal,Math.round
 document.querySelectorAll('nav button').forEach(b=>{b.textContent=L[b.dataset.t];b.className=b.dataset.t===tab?'on':''});
 const v=$('view');v.replaceChildren();
 const rows=a=>{if(!a.length)return v.append(el('small',L.none));const u=el('ul',null,tab==='list'?'flat':'');a.forEach(e=>{const li=el('li'),s=el('span',cname(e));s.append(el('small',e.d.slice(8)+'/'+e.d.slice(5,7)+(e.n?' – '+e.n:'')));s.onclick=()=>open(e.t,e);const x=el('button',L.del);x.onclick=()=>{if(x.textContent!==L.sure){x.textContent=L.sure;return}data.splice(data.indexOf(e),1);if(e.f)idb('readwrite',q=>q.delete(e.f.id)).catch(()=>{});render();store()};li.append(s,el('b',rs(e.a),e.t));if(e.f){const p=el('button','📎');p.onclick=()=>show(e.f);li.append(p)}li.append(x);u.append(li)});v.append(u)};
-if(tab==='list')rows(list);
+if(tab==='list'){const out=list.filter(e=>e.t==='out'),now=new Date(),dim=new Date(cur.getFullYear(),cur.getMonth()+1,0).getDate(),used=m===iso(now).slice(0,7)?now.getDate():dim;
+const hero=el('div',null,'hero'),tiles=el('div',null,'tiles');tiles.style.flexDirection='row';hero.append(el('span',L.exp,'h'),el('strong',rs(o)),el('small',list.length+' '+L.cnt));
+[[L.today,sum(out.filter(e=>e.d===iso(now)),'out')],[L.avg,r2(o/used)]].forEach(([n,val])=>{const d=el('div');d.style.display='block';d.append(el('small',n),el('b',rs(val)));tiles.append(d)});v.append(hero,tiles);rows(list)}
 if(tab==='budget'){const bk=acct+'|'+m,plan=budgets[bk]||{},keys=Object.keys(plan),now=new Date(),dim=new Date(cur.getFullYear(),cur.getMonth()+1,0).getDate(),thisM=m===iso(now).slice(0,7),days=thisM?dim-now.getDate()+1:dim;
 const spent=(k,d)=>sum(list.filter(e=>key(e)===k&&(!d||e.d===d)),'out'),total=r2(keys.reduce((s,k)=>s+plan[k],0));
 const line=(a,b,cls)=>{const d=el('div',null,'sum '+(cls||''));d.append(el('span',a),el('b',b));return d};
